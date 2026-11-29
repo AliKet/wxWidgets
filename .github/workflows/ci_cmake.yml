@@ -165,7 +165,7 @@ jobs:
         with:
           version: ${{ matrix.cmake_qt_version }}
           cache: 'false'
-          aqtversion: '==3.3.*'
+          aqtversion: git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7
           setup-python: 'false'
 
       - name: Set environment variables
