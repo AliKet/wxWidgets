@@ -92,6 +92,9 @@ class wxQtWidget : public wxQtEventSignalHandler< QFrame, wxWindowQt >
             //    to not appear on screen. This also applies to windows."
             //
             // The value 20 seems to be the default for wxPanel under wxMSW.
+            auto hint = GetHandler()->GetSize();
+            if ( hint != wxDefaultSize )
+                return wxQtConvertSize(hint);
             return QSize(20, 20);
         }
 
