@@ -1232,26 +1232,10 @@ void wxWindowQt::DoSetClientSize(int width, int height)
     DoGetPosition(&x, &y);
     DoMoveWindow(x, y, width, height);
 
-    // Ensure that this window is correctly positioned in RTL layout.
-
     QRect geometry = qtWidget->geometry();
-    const int dx = width - geometry.width();
     geometry.setWidth( width );
     geometry.setHeight( height );
     qtWidget->setGeometry( geometry );
-
-    if ( GetLayoutDirection() == wxLayout_RightToLeft )
-    {
-        for ( const auto child : GetChildren() )
-        {
-            if ( child->IsTopLevel() )
-                continue;
-
-            wxPoint pos = child->GetPosition();
-            pos.x -= dx;
-            child->SetPosition(pos);
-        }
-    }
 }
 
 void wxWindowQt::DoMoveWindow(int x, int y, int width, int height)
@@ -1642,6 +1626,16 @@ bool wxWindowQt::QtHandlePaintEvent ( QWidget *handler, QPaintEvent *event )
 bool wxWindowQt::QtHandleResizeEvent ( QWidget *WXUNUSED( handler ), QResizeEvent *event )
 {
     m_pendingClientSize = wxDefaultSize;
+
+    if ( GetLayoutDirection() == wxLayout_RightToLeft )
+    {
+        // oldSize() is invalid for the deferred resize event Qt sends when a
+        // hidden widget is first shown. Nothing needs shifting in that case,
+        // because children were already positioned against m_pendingClientSize.
+        const QSize oldSize = event->oldSize();
+        if ( oldSize.isValid() )
+            QtShiftChildrenForRTL(event->size().width() - oldSize.width());
+    }
 
     wxSizeEvent e( wxQtConvertSize( event->size() ) );
     e.SetEventObject(this);
