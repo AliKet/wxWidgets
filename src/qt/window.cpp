@@ -594,6 +594,29 @@ bool wxWindowQt::Reparent( wxWindowBase *parent )
     return true;
 }
 
+void  wxWindowQt::QtShiftChildrenForRTL(int dx)
+{
+    if ( dx == 0 )
+        return;
+
+    // Only children living in our client area are positioned in mirrored
+    // coordinates. Skip things like toolbars/status bars that Qt places
+    // itself (e.g. inside QMainWindow), and top-level windows.
+    QWidget* const clientWidget = QtGetClientWidget();
+
+    for ( auto child : GetChildren() )
+    {
+        if ( child->IsTopLevel() )
+            continue;
+
+        QWidget* const qtChild = child->GetHandle();
+        if ( !qtChild || qtChild->parentWidget() != clientWidget )
+            continue;
+
+        // Keep the distance from the right edge constant.
+        qtChild->move(qtChild->x() + dx, qtChild->y());
+    }
+}
 
 void wxWindowQt::Raise()
 {
