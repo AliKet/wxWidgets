@@ -271,6 +271,9 @@ private:
 
     // In class wxWindowQt (private section):
     void QtShiftChildrenForRTL(int dx);
+    
+    // In class wxWindowQt (private section):
+    void QtMirrorChildrenPositions();
 
     std::unique_ptr<QPicture> m_qtPicture;                   // owned by this window
     std::unique_ptr<QPainter> m_qtPainter;                   // always allocated
