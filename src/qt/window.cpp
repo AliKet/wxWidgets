@@ -594,6 +594,30 @@ bool wxWindowQt::Reparent( wxWindowBase *parent )
     return true;
 }
 
+void wxWindowQt::QtMirrorChildrenPositions()
+{
+    QWidget* const clientWidget = QtGetClientWidget();
+    if ( !clientWidget )
+        return;
+
+    int w;
+    DoGetClientSize(&w, nullptr);
+
+    for ( auto child : GetChildren() )
+    {
+        if ( child->IsTopLevel() )
+            continue;
+
+        QWidget* const qtChild = child->GetHandle();
+        if ( !qtChild || qtChild->parentWidget() != clientWidget )
+            continue;
+
+        // Same formula as in DoMoveWindow()/DoGetPosition(): it is its own
+        // inverse, so it converts in both directions (LTR <-> RTL).
+        qtChild->move(w - (qtChild->x() + qtChild->width()), qtChild->y());
+    }
+}
+
 void  wxWindowQt::QtShiftChildrenForRTL(int dx)
 {
     if ( dx == 0 )
@@ -919,37 +943,28 @@ void wxWindowQt::ScrollWindow( int dx, int dy, const wxRect *rect )
 
 void wxWindowQt::SetLayoutDirection(wxLayoutDirection dir)
 {
+    QWidget* const qtWidget = GetHandle();
+    wxCHECK_RET( qtWidget, "window must be created" );
+
     if ( dir == wxLayout_Default )
     {
         const wxWindow* const parent = GetParent();
-        if ( parent )
-        {
-            // inherit layout from parent.
-            dir = parent->GetLayoutDirection();
-        }
-        else // no parent, use global default layout
-        {
-            dir = wxTheApp->GetLayoutDirection();
-        }
+        dir = parent ? parent->GetLayoutDirection()
+                     : wxTheApp->GetLayoutDirection();
     }
 
-    Qt::LayoutDirection qtDir = Qt::LeftToRight;
+    const Qt::LayoutDirection qtDir = dir == wxLayout_RightToLeft
+                                        ? Qt::RightToLeft
+                                        : Qt::LeftToRight;
 
-    switch ( dir )
-    {
-    case wxLayout_Default:
-        break;
+    if ( qtWidget->layoutDirection() == qtDir )
+        return;
 
-    case wxLayout_LeftToRight:
-        qtDir = Qt::LeftToRight;
-        break;
+    qtWidget->setLayoutDirection(qtDir);
 
-    case wxLayout_RightToLeft:
-        qtDir = Qt::RightToLeft;
-        break;
-    }
-
-    GetHandle()->setLayoutDirection(qtDir);
+    // Existing children were placed in coordinates mirrored (or not) for
+    // the old direction; flip them so they keep their logical position.
+    QtMirrorChildrenPositions();
 }
 
 wxLayoutDirection wxWindowQt::GetLayoutDirection() const
@@ -1125,13 +1140,28 @@ void wxWindowQt::DoThaw()
     GetHandle()->setUpdatesEnabled(true);
 }
 
+namespace
+{
+// Returns true if the position of the given window inside its parent must be
+// mirrored, i.e. if the parent's client area is laid out right-to-left.
+// Top-level windows are positioned in screen coordinates and never mirrored.
+inline bool wxQtIsMirroredInParent(const wxWindowQt* win)
+{
+    if ( win->IsTopLevel() )
+        return false;
+
+    const wxWindow* const parent = win->GetParent();
+    return parent && parent->GetLayoutDirection() == wxLayout_RightToLeft;
+}
+}
+
 void wxWindowQt::DoGetPosition(int *x, int *y) const
 {
     QWidget *qtWidget = GetHandle();
     *x = qtWidget->x();
     *y = qtWidget->y();
 
-    if ( GetLayoutDirection() == wxLayout_RightToLeft && GetParent() )
+    if ( wxQtIsMirroredInParent(this) )
     {
         int w;
         GetParent()->GetClientSize(&w, nullptr);
@@ -1249,15 +1279,11 @@ void wxWindowQt::DoMoveWindow(int x, int y, int width, int height)
         m_pendingClientSize = clientSize;
     }
 
-    if ( GetLayoutDirection() == wxLayout_RightToLeft && !IsTopLevel() )
+    if ( wxQtIsMirroredInParent(this) )
     {
-        const auto parent = GetParent();
-        if ( parent )
-        {
-            int w;
-            parent->GetClientSize(&w, nullptr);
-            x = w - (x + width);
-        }
+        int w;
+        GetParent()->GetClientSize(&w, nullptr);
+        x = w - (x + width);
     }
 
     qtWidget->move( x, y );
