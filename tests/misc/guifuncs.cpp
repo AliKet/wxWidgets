@@ -25,6 +25,7 @@
 #include "wx/clipbrd.h"
 #include "wx/dataobj.h"
 #include "wx/panel.h"
+#include "wx/scrolwin.h"
 
 #if defined(__WXMSW__) && wxUSE_PRINTING_ARCHITECTURE
     #include "wx/msw/wrapwin.h"
@@ -611,6 +612,64 @@ TEST_CASE("GUI::LayoutDirection", "[guifuncs][rtl]")
 #endif // __WXGTK__ || __WXQT__
 }
 
+TEST_CASE("GUI::LayoutDirectionScrolled", "[guifuncs][rtl]")
+{
+    wxWindow* const tlw = wxTheApp->GetTopWindow();
+    REQUIRE( tlw );
+
+    auto const win = make_unique<wxScrolledWindow>(tlw, wxID_ANY,
+                                                   wxPoint(0, 0),
+                                                   wxSize(200, 100),
+                                                   wxVSCROLL);
+    win->SetLayoutDirection(wxLayout_RightToLeft);
+
+    wxWindow* const
+        child = new wxWindow(win.get(), wxID_ANY, wxPoint(10, 20), wxSize(30, 10));
+
+    // Make the content taller than the window so that the vertical
+    // scrollbar is needed.
+    win->SetScrollRate(0, 10);
+    win->SetVirtualSize(150, 300);
+    YieldForAWhile();
+
+    // The child must stay 10px from the right edge of the viewport.
+    auto checkChild = [&]()
+    {
+        INFO("Client size: " << win->GetClientSize().x << "x"
+                             << win->GetClientSize().y);
+        CHECK( child->GetPosition() == wxPoint(10, 20) );
+        CHECK( child->ClientToScreen(wxPoint(0, 0)) ==
+                win->ClientToScreen(wxPoint(0, 0)) + wxPoint(-10, 20) );
+    };
+
+    const int widthWithScrollbar = win->GetClientSize().x;
+    SECTION("Scrollbar shown")
+    {
+        checkChild();
+    }
+
+    // Only the height changes: the outer window's width stays the same, but
+    // the viewport gets wider when the scrollbar disappears.
+    win->SetSize(200, 400);
+    YieldForAWhile();
+
+    const int widthWithoutScrollbar = win->GetClientSize().x;
+    INFO("Width with scrollbar: " << widthWithScrollbar
+         << ", without: " << widthWithoutScrollbar);
+
+    // Make sure the scrollbar really went away, otherwise the test checks
+    // nothing interesting.
+    CHECK( widthWithoutScrollbar > widthWithScrollbar );
+
+    checkChild();
+
+    // And back again: the scrollbar reappears.
+    win->SetSize(200, 100);
+    YieldForAWhile();
+
+    CHECK( win->GetClientSize().x == widthWithScrollbar );
+    checkChild();
+}
 #endif // __WXMSW__ || __WXGTK__ || __WXQT__
 
 
