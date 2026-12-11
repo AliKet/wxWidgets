@@ -1096,7 +1096,7 @@ void wxWindowQt::SetExtraStyle( long exStyle )
  
      if ( GetLayoutDirection() ==  wxLayout_RightToLeft )
      {
-
+       int width;
        DoGetClientSize(&width, nullptr);
          clientPosition.setX(width -  clientPosition.x());
      }
