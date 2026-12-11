@@ -1063,41 +1063,47 @@ void wxWindowQt::SetExtraStyle( long exStyle )
 
 
 
-void wxWindowQt::DoClientToScreen( int *x, int *y ) const
-{
-    if ( GetLayoutDirection() == wxLayout_RightToLeft )
-    {
-        // For non-TLWs we use GetSize() instead of GetClientSize()
-        // to account for the vertical scrollbar if any.
-        int width;
-        IsTopLevel() ? DoGetClientSize(&width, nullptr)
-                     : DoGetSize(&width, nullptr);
-        *x = width - *x;
-    }
+ void wxWindowQt::DoClientToScreen( int *x, int *y ) const
+ {
+   QWidget* const qtWidget =  QtGetClientWidget();
 
-    QPoint screenPosition = GetHandle()->mapToGlobal( QPoint( *x, *y ));
-    *x = screenPosition.x();
-    *y = screenPosition.y();
-}
+     if ( GetLayoutDirection() ==  wxLayout_RightToLeft )
+     {
+
+       // The client origin is the right edge of the client area (the
+       // viewport for scrolled windows, so neither the frame nor the
+       // scrollbar is included).
+         int width;
 
 
-void wxWindowQt::DoScreenToClient( int *x, int *y ) const
-{
-    QPoint clientPosition = GetHandle()->mapFromGlobal( QPoint( *x, *y ));
+       DoGetClientSize(&width, nullptr);
+         *x = width - *x;
+     }
+ 
 
-    if ( GetLayoutDirection() == wxLayout_RightToLeft )
-    {
-        // For non-TLWs we use GetSize() instead of GetClientSize()
-        // to account for the vertical scrollbar if any.
-        int width;
-        IsTopLevel() ? DoGetClientSize(&width, nullptr)
-                     : DoGetSize(&width, nullptr);
-        clientPosition.setX(width - clientPosition.x());
-    }
+   const QPoint screenPosition =  qtWidget->mapToGlobal( QPoint( *x, *y ) );
+     *x = screenPosition.x();
+     *y = screenPosition.y();
+ }
+ 
+ 
+ void wxWindowQt::DoScreenToClient( int *x, int *y ) const
+ {
 
-    *x = clientPosition.x();
-    *y = clientPosition.y();
-}
+   QWidget* const qtWidget =  QtGetClientWidget();
+
+   QPoint clientPosition =  qtWidget->mapFromGlobal( QPoint( *x, *y ) );
+ 
+     if ( GetLayoutDirection() ==  wxLayout_RightToLeft )
+     {
+
+       DoGetClientSize(&width, nullptr);
+         clientPosition.setX(width -  clientPosition.x());
+     }
+ 
+     *x = clientPosition.x();
+     *y = clientPosition.y();
+ }
 
 
 void wxWindowQt::DoCaptureMouse()
