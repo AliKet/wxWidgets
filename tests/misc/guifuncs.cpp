@@ -598,7 +598,6 @@ TEST_CASE("GUI::LayoutDirection", "[guifuncs][rtl]")
     CHECK( child->ClientToScreen(wxPoint(0, 0)) ==
             parent->ClientToScreen(wxPoint(0, 0)) + wxPoint(-10, 20) );
 
-#if defined(__WXGTK__) || defined(__WXQT__)
     // Making the windows left-to-right again puts the child back on the left
     // (only checked where changing the direction of a window moves its
     // existing children).
@@ -609,7 +608,6 @@ TEST_CASE("GUI::LayoutDirection", "[guifuncs][rtl]")
     CHECK( child->GetPosition() == wxPoint(10, 20) );
     CHECK( child->ClientToScreen(wxPoint(0, 0)) ==
             parent->ClientToScreen(wxPoint(0, 0)) + wxPoint(10, 20) );
-#endif // __WXGTK__ || __WXQT__
 }
 
 TEST_CASE("GUI::LayoutDirectionScrolled", "[guifuncs][rtl]")
@@ -657,9 +655,18 @@ TEST_CASE("GUI::LayoutDirectionScrolled", "[guifuncs][rtl]")
     INFO("Width with scrollbar: " << widthWithScrollbar
          << ", without: " << widthWithoutScrollbar);
 
-    // Make sure the scrollbar really went away, otherwise the test checks
-    // nothing interesting.
-    CHECK( widthWithoutScrollbar > widthWithScrollbar );
+    if ( widthWithoutScrollbar == widthWithScrollbar )
+    {
+        // E.g. GTK 3 overlay scrollbars don't take any space, so the client
+        // size doesn't change and there is nothing scrollbar-specific to test.
+        WARN("Scrollbar doesn't affect the client size, only checking positions.");
+    }
+    else
+    {
+        // Make sure the scrollbar really went away, otherwise the test checks
+        // nothing interesting.
+        CHECK( widthWithoutScrollbar > widthWithScrollbar );
+    }
 
     checkChild();
 
