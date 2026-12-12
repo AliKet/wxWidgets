@@ -272,6 +272,9 @@ public:
     wxQtListTreeWidget* GetQListTreeWidget() const;
 
 protected:
+    virtual void DoClientToScreen(int *x, int *y) const override;
+    virtual void DoScreenToClient(int *x, int *y) const override;
+
     // Implement base class pure virtual methods.
     virtual long DoInsertColumn(long col, const wxListItem& info) override;
     void DoUpdateImages(int which) override;
