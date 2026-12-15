@@ -1177,6 +1177,17 @@ void wxWindowQt::DoSetSize(int x, int y, int width, int height, int sizeFlags )
 
     DoMoveWindow( x, y, width, height );
 
+    const bool sizeChanged = (width != w || height != h);
+    const bool pending = m_qtWindow &&
+                         m_qtWindow->testAttribute(Qt::WA_PendingResizeEvent);
+
+    if ( (pending && sizeChanged) || (sizeFlags & wxSIZE_FORCE_EVENT) )
+    {
+        wxSizeEvent event(GetSize(), GetId());
+        event.SetEventObject(this);
+        HandleWindowEvent(event);
+    }
+
     // An annoying feature of Qt
     // if a control is created with size of zero, it is set as hidden by qt
     // if it is then resized, in some cases it remains hidden, so it
